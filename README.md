@@ -10,7 +10,7 @@ This repository serves as a high-level architectural overview of the systems, da
 
 ## 1. Core Technology Stack
 * **Framework:** Next.js 14 (App Router), React 18, TypeScript 5
-* **Database & Auth:** Supabase, Prisma ORM (PostgreSQL), Firebase, NextAuth
+* **Database & Auth:** Firebase (Firestore) for application data and credit balances, Supabase for CVs, Prisma ORM, NextAuth
 * **AI Infrastructure:** Google Generative AI (Gemini), Groq SDK, Vapi.ai (Voice Native AI)
 * **Monetization & Ledger:** Stripe API, custom atomic credit-ledger system
 * **Content & Assets:** Sanity CMS, Cloudinary, AWS (PDF processing)
@@ -34,7 +34,7 @@ Integrated `@vapi-ai/web` to build a low-latency conversational agent. The syste
 
 ### D. Credit-Based Economy & Monetization
 Built a durable ledger system to manage platform usage.
-* **Transactions:** Stripe webhooks trigger Supabase edge functions to atomically update a user's credit balance.
+* **Transactions:** A signature-verified Stripe webhook updates the user's credit balance in Firestore with an atomic increment.
 * **Validation:** Every AI generation request is middleware-validated against the user's current token ledger, ensuring zero leakage of API compute costs.
 
 ## 3. UI/UX & Performance Optimization
@@ -45,7 +45,7 @@ Built a durable ledger system to manage platform usage.
 ## 4. Visual Architecture Proof
 
 ### Platform Dashboard & Atomic Credit Ledger
-*Validates the UI state management and integration of the Supabase/PostgreSQL credit economy.*
+*Validates the UI state management and integration of the Firestore credit economy.*
 ![Nucrox Dashboard](./assets/dashboard.png)
 
 ### Chrome Web Store Deployment
