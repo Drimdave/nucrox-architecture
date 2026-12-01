@@ -1,64 +1,52 @@
-# Nucrox (NextJobQuest) - System Architecture Overview
+# Nucrox (formerly NextJobQuest): architecture overview
 
-**Role:** Founding Engineer & Lead Architect  
-**Status:** Production (Private Repository due to Proprietary IP)
+**Role:** Founding engineer and only engineer, October 2024 to March 2026
+**Code:** private repository (proprietary)
 
-## Executive Summary
-Nucrox is a comprehensive, monetized AI career suite serving active users. The platform integrates a Next.js 14 web application, a secure cross-origin Chrome Extension, and a Retrieval-Augmented Generation (RAG) pipeline to automate job applications and generate context-aware career materials.
+## Summary
 
-This repository serves as a high-level architectural overview of the systems, data pipelines, and microservices powering the platform.
+Nucrox is a paid AI job search product with a Next.js web app, a Chrome extension that fills job applications and a voice interview coach. This repository describes how the parts fit together.
 
-## 1. Core Technology Stack
+## 1. Core stack
+
 * **Framework:** Next.js 14 (App Router), React 18, TypeScript 5
-* **Database & Auth:** Firebase (Firestore) for application data and credit balances, Supabase for CVs, Prisma ORM, NextAuth
-* **AI Infrastructure:** Google Generative AI (Gemini), Groq SDK, Vapi.ai (Voice Native AI)
-* **Monetization & Ledger:** Stripe API, custom atomic credit-ledger system
-* **Content & Assets:** Sanity CMS, Cloudinary, AWS (PDF processing)
+* **Sign in:** NextAuth with Google OAuth and with email and password
+* **Data:** Firebase (Firestore) for credit balances, daily counters, applications and interview sessions; Supabase storage for CV files
+* **AI:** Google Gemini, Groq and Vapi (voice)
+* **Billing:** Stripe
+* **Content:** Sanity CMS
+* **Interface:** Tailwind CSS and Radix UI
 
-## 2. Architectural Highlights
+## 2. How it works
 
-### A. The Cross-Origin Chrome Extension Pipeline
-To enable the "Auto-Apply" feature, I architected a custom Chrome Extension (`@types/chrome`) that acts as the execution arm of the web application.
-* **Mechanism:** The extension injects content scripts into target domains (e.g., LinkedIn).
-* **State Sync:** It communicates securely via cross-origin messaging with the Next.js backend, fetching the user's parsed resume context and authentication tokens.
-* **DOM Manipulation:** Executes precise, automated DOM targeting to map user data to complex application forms in real-time.
+### A. Chrome extension
+A Manifest V3 extension runs content scripts on LinkedIn job pages. It sends a token with its requests to the Next.js backend and fills application forms inside the user's own browser session.
 
-### B. Retrieval-Augmented Generation (RAG) Engine
-The platform dynamically generates cover letters and interview prep materials based on strict user context to prevent LLM hallucination.
-* **Ingestion:** User PDFs are uploaded, sanitized, and parsed via `pdf-lib` and `pdf2json`.
-* **Orchestration:** Extracted text is fed into the Google Generative AI pipeline alongside strictly typed system prompts.
-* **Streaming:** Responses are streamed back to the client using Server-Sent Events (SSE) to ensure a low-latency (sub-2s) user experience during generation.
+### B. Document pipeline
+The server loads the user's CV from storage, extracts the PDF text with `pdf-parse`, trims the CV and the job description to a set length and places both in the model prompt. Cover letters stream back to the browser as they are written.
 
-### C. Voice-Native AI Interview Coach
-Integrated `@vapi-ai/web` to build a low-latency conversational agent. The system handles real-time WebRTC audio streams, passing transcripts to the LLM backend for dynamic, context-aware interview simulations.
+### C. Voice interview coach
+The browser runs a WebRTC call through `@vapi-ai/web`. When the session ends, the transcript goes to the backend, which stores it and asks a model for feedback.
 
-### D. Credit-Based Economy & Monetization
-Built a durable ledger system to manage platform usage.
-* **Transactions:** A signature-verified Stripe webhook updates the user's credit balance in Firestore with an atomic increment.
-* **Validation:** Every AI generation request is middleware-validated against the user's current token ledger, ensuring zero leakage of API compute costs.
+### D. Credits and billing
+A signature verified Stripe webhook adds credits to the user's balance in Firestore with an atomic increment. The main AI features charge credits. For automated applications, one Firestore transaction rechecks the daily limit and deducts the credits, so parallel extension requests cannot pass the limit together.
 
-## 3. UI/UX & Performance Optimization
-* Achieved a 98/100 Lighthouse score through aggressive Server-Side Rendering (SSR) and edge caching.
-* Complex state management handled via React Context and highly modularized Tailwind CSS / Radix UI components (`@radix-ui/react-*`).
-* Client-side document generation using `@react-pdf/renderer` and `html2canvas`.
+### E. Documents in the browser
+CV and cover letter PDFs are produced on the client with `@react-pdf/renderer`, `html2canvas` and `pdf-lib`.
 
-## 4. Visual Architecture Proof
+## 3. Screenshots
 
-### Platform Dashboard & Atomic Credit Ledger
-*Validates the UI state management and integration of the Firestore credit economy.*
-![Nucrox Dashboard](./assets/dashboard.png)
+### Dashboard and credits
+![Nucrox dashboard](./assets/dashboard.png)
 
-### Chrome Web Store Deployment
-*Validates production-level browser extension deployment and Google Web Store compliance.*
-![Chrome Web Store](./assets/chrome-store.png)
+### Chrome Web Store listing
+![Chrome Web Store listing](./assets/chrome-store.png)
 
-### Cross-Origin DOM Manipulation (LinkedIn Integration)
-*Validates the execution of injected content scripts and secure data mapping on third-party domains.*
-![LinkedIn DOM Injection](./assets/linkedin-dom.png)
+### Extension on LinkedIn
+![Extension filling a LinkedIn application](./assets/linkedin-dom.png)
 
-### End-to-End Execution & Application Tracking
-*Validates the successful execution of the cross-origin extension and persistent database tracking of automated pipelines.*
-![Application Success Tracker](./assets/job-success.png)
+### Application tracking
+![Application tracker](./assets/job-success.png)
 
 ---
-*Note: Due to the commercial nature of this product, the source code remains strictly confidential. I am available to provide a guided technical walkthrough of the codebase, database schemas, and Next.js routing logic under NDA.*
+The source code is private. I am happy to talk through the design in an interview.
